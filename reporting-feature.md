@@ -37,9 +37,16 @@ DELETE /api/documents/{id}
 GET /api/documents/{id}/file- Download the document file
 ```
 ## Assumptions
+### Permissions
 The current state does not describe existing permission management system, nor if it exists. For the purposes of this 
 document we will make assumption that one such system exists and that new feature does not require significant changes 
 to it in order to operate properly.
+### Tenancy
+In relation to previous, it is not stated whether existing application is single or multi tenant. We will assume that 
+it is multi tenant and that file access authorizations is already handled within existing permission system.
+### File collection
+We do not know how the files for reporting are selected, whether all of them are processed or only a subset based on 
+some criteria. We will assume that all the files are processed for each report.
 ## Solution design
 ### Logical layer
 This section aims to identify logical modules or components, based on Single Responsibility Principle, which will be 
