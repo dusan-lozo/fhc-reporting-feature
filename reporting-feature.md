@@ -36,3 +36,12 @@ DELETE /api/documents/{id}
 - Deletes the document db record and s3 file
 GET /api/documents/{id}/file- Download the document file
 ```
+## Assumptions
+The current state does not describe existing permission management system, nor if it exists. For the purposes of this 
+document we will make assumption that one such system exists and that new feature does not require significant changes 
+to it in order to operate properly.
+## Solution design
+### Logical layer
+This section aims to identify logical modules or components, based on Single Responsibility Principle, which will be 
+responsible for implementing various aspects of the new feature. It is important to note that components identified 
+here are just logical elements of the design and do not imply technical implementation.
