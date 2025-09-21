@@ -1,4 +1,4 @@
-# Reporting Feature
+# Automated Reporting Feature
 ## Product requirement
 A customer requires an automated reporting feature. The reports require a long running process to
 aggregate the data from a database and a file store and do complex image processing. The resulting
@@ -47,10 +47,14 @@ it is multi tenant and that file access authorizations is already handled within
 ### File collection
 We do not know how the files for reporting are selected, whether all of them are processed or only a subset based on
 some criteria. We will assume that all files created up to a point of report generation start are processed for each report.
+### General
+All previous assumptions aim to abstract out authorization related logic to a separate component(s) so that those
+required for this feature can focus on report generation itlself. All the necessary authorization logic can be
+considered as already existing or it can be added independently of this feature.
 ## Solution design
 ### Logical layer
-This section aims to identify logical modules or components, based on Single Responsibility Principle, which will be
-responsible for implementing various aspects of the new feature. It is important to note that components identified
-here are just logical elements of the design and do not imply technical implementation.
+This section aims to identify logical modules or components that will be responsible for implementing various aspects
+of the new feature. It is important to note that components identified here are just logical elements of the design and
+do not imply technical implementation (e.g. them being separated in diagram does not require independent deployment).
 
 ![Logical components](img/logical-components.png "Logical components")
