@@ -12,7 +12,7 @@ We have a product that allows users to store documents containing data related t
 participating in a clinical trial. This data takes the form of tabular database data (a nosql collection
 called “Documents”), text files and images (stored in s3). This product is composed of an API for
 handling file upload and viewing and crud for the metadata associated to the files. There is also a
-front end browser client to consumer this API.
+front end browser client to consume this API.
 ### Technical Details:
 #### Documents collection
 ```
