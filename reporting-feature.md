@@ -78,6 +78,24 @@ This section identifies logical modules or components that will be responsible f
 8. ReportComposer will gather and persist all processor responses and, once complete, will send this data to PdfCreator to generate the PDF.
 9. With the generated PDF, ReportComposer will call Emailer, passing along the list of emails. Emailer is responsible for making sure we do not appear as spammers on the network.
 
+#### Key components
+
+##### WeeklyReporter
+This component will provide logic and a GUI for managing report subscriptions. The diagram describes only registration
+ process but this component should enable users to unregister or, if required, change email address.
+
+##### UserRegistry
+This component encompasses report-related user data but we expect that user data component already exists and we can
+ extend it for the purpose of this feature.
+
+##### ReportComposer
+This component is responsible for orchestrating report generation process. It should encompass all business logic for
+ composing the report.
+
+##### Processors
+Each of the processors should act as a function, meaning it should not have side effects. It will receive a raw input
+ and return corresponding data. With such setup we will have ability to scale each process as necessary.
+
 #### Content and image processing
 The current system does not hold information about file type; therefore, we have two options:
 1. Extending Documents to hold this info and:
