@@ -59,7 +59,7 @@ generations, i.e. such files will not have an impact on generated reports.
 ### Logical layer
 This section aims to identify logical modules or components that will be responsible for implementing various aspects
 of the new feature. It is important to note that components identified here are just logical elements of the design and
-do not imply technical implementation (e.g. them being separated in diagram does not require independent deployment).
+do not imply technical implementation (e.g. them being separated in the diagram does not require independent deployment).
 
 ![Logical components](img/logical-components.png "Logical components")
 #### Diagram walkthrough
@@ -74,7 +74,7 @@ users should receive reports.
 4. There will be a scheduling mechanism that will initiate report generation on a given interval.
 5. The order of this step depends on single vs multi tenant setup. In assumed multi tenant approach, we need to fetch
 users before generating report in order to make appropriate file selections based on users' organization. The selection
-process would be part of Document component, not ReportComposer. If we have single tenant setup then we can perform this
+process would be part of Documents<sup>[1](#endnotes)</sup> component, not ReportComposer. If we have single tenant setup then we can perform this
 step right before invoking emailer (step 9) just to fetch emails.
 6. ReportComposer will fetch both metadata and file contents from Documents in batches. Therefore, Documents will need
 to provide new endpoint for paginated listing of all files updated before given timestamp. If there are any additional
@@ -86,7 +86,8 @@ processor should receive all the files and be capable of processing only those f
 reasoning will be explained in more detail in dedicated [section](#content-and-image-processing).
 8. ReportComposer will gather and persist all processor responses and once complete it will send this data to PdfCreator
 for generating PDF.
-9.  With generated PDF, ReportComposer will call Emailer passing along the list of emails.
+9.  With generated PDF, ReportComposer will call Emailer passing along the list of emails. Emailer is responsible for
+making sure we do not appear as spammers on the network.
 #### Content and image processing
 The current system does not hold information of file type, therefore we have two options:
 1. extending Documents to hold this info and:
@@ -103,3 +104,5 @@ We opted for the second approach because:
 
 Since report generation is not time critical, compared to file creation, and handling corrupted or unsupported files
 should be part of ReportComposer logic, it is more suitable to determine file type during its processing.
+## Endnotes
+[1]: Documents component refers to Documents collection and associated API together.
