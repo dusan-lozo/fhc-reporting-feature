@@ -37,6 +37,7 @@ DELETE /api/documents/{id}
 GET /api/documents/{id}/file- Download the document file
 ```
 ## Assumptions
+User is already logged in when accessing WeeklyReporter page.
 ### Permissions
 The current state does not describe existing permission management system, nor if it exists. For the purposes of this
 document we will make assumption that one such system exists and that new feature does not require significant changes
@@ -51,6 +52,9 @@ some criteria. We will assume that all files created up to a point of report gen
 All previous assumptions aim to abstract out authorization related logic to a separate component(s) so that those
 required for this feature can focus on report generation itlself. All the necessary authorization logic can be
 considered as already existing or it can be added independently of this feature.
+## Out of scope
+This solution will not try to solve the case of files that are created and deleted in the interval between two report
+generations, i.e. such files will not have an impact on generated reports.
 ## Solution design
 ### Logical layer
 This section aims to identify logical modules or components that will be responsible for implementing various aspects
