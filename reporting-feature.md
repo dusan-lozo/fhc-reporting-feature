@@ -119,7 +119,10 @@ This component encompasses report-related user data but we expect that user data
 
 ##### ReportComposer
 This component is responsible for orchestrating report generation process. It should encompass all business logic for
- composing the report.
+composing the report. Since it is possible that processing some files and images will fail, this component should have
+logic for dealing with that, for example it should resubmit those that failed with some retryable error and it should
+keep track of how many failed permanently, potentially failing whole report generation if some configured threshold is
+exceeded.
 
 ##### Processors
 Each of the processors should act as a function, meaning it should not have side effects. It will receive a raw input
@@ -177,8 +180,10 @@ have rate limiting on Documents.
 ##### New timestamps
 Documents API POST and PATCH methods need to be modified to add `created` (POST) and `updated` timestamps (POST, PATCH)
 to each document. We do not need to modify existing documents, especially because it could be decent amount of work,
-it is enough for query for fetching documents to have additional `or created == null` criteria. Strictly speaking, for
-this feature we only need `created` field but if we are making this change it seems reasonable to add both fields.
+it is enough for query for fetching documents to have additional `or created == null` criteria. There should be a new
+index over at least `created` field in the database.
+Strictly speaking, for this feature we only need `created` field but if we are making this change it seems reasonable
+ to add both fields.
 
 ##### New endpoint
 Documents API should expose new endpoint `GET /api/documents?offset=&limit=&updated= -H Authorization:...` which will
@@ -211,14 +216,15 @@ not sufficient for required scale, we can move processors into separate processe
 using AWS Lambda or similar service.
 
 Depending on the type of deployment we choose for processors, we will select appropriate queueing mechanism; for
-in-process it should be some type of in-memory data structure and for external services we can use RabbitMQ or AWS SQS.
+in-process it should be some type of in-memory, thread-safe data structure and for external services we can use
+RabbitMQ or AWS SQS.
 
 ReportComposer will need its own database (or a table within some existing) to persist its state, to allow for recovery
 after restart.
 
 ##### Monitoring and observability
 We need to have logging and performance metrics throughout the new sub-system. In terms of logging, it is important to
-capture info of user subscription and any change its status, warn about failed content and image processing, and error
+capture info of user subscription and any change of its status, warn about failed content and image processing, and error
 about failed email sending. Info about subscription should be part of audit logs as well.
 We will rely on existing<sup>[2](#endnotes)</sup> metrics for memory, CPU, latency, and throughput, and add custom ones
 to monitor data fetching and processing performance.
@@ -232,6 +238,9 @@ This document proposes that processors use raw data as input. This, on one side,
 eliminating the need for managing API access but also because it will remove the need to pass authN/Z data in case we
 deploy processors as AWS Lambdas.
 
+As an additional measure of control, we could send report emails containing only link to the report and either require
+users to log in to access it or make the link signed and with limited validity.
+
 ## Endnotes
-[1]: Documents component refers to the Documents collection and associated API as a whole.
+[1]: Documents component refers to the Documents collection and associated API as a whole.<br/>
 [2]: Something like Prometheus, assuming existing system already uses it.
