@@ -217,6 +217,15 @@ about failed email sending. Info about subscription should be part of audit logs
 We will rely on existing<sup>[2](#endnotes)</sup> metrics for memory, CPU, latency, and throughput, and add custom ones
 to monitor data fetching and processing performance.
 
+#### Security and compliance
+As mentioned throughout this document, we rely on existing system for authentication and authorization, especially in
+terms of file content access. Since this data has both PII and PHI we must make sure that we use appropriate identities
+when accessing files, expecting that existing system will perform relevant audit logging.
+
+This document proposes that processors use raw data as input. This, on one side, should reduce their complexity by
+eliminating the need for managing API access but also because it will remove the need to pass authN/Z data in case we
+deploy processors as AWS Lambdas.
+
 ## Endnotes
 [1]: Documents component refers to the Documents collection and associated API as a whole.
 [2]: Something like Prometheus, assuming existing system already uses it.
