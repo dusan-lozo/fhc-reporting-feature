@@ -47,7 +47,7 @@ The user is already logged in when accessing the WeeklyReporter page.
 
 ### Permissions
 The current state does not describe an existing permission‑management system, nor whether one exists. For the purposes
-of this document, we will assume that such a system exists and that the new feature does not require significant changes
+of this document, we will assume that such system exists and that the new feature does not require significant changes
  to it in order to operate properly.
 
 ### Tenancy
@@ -170,6 +170,32 @@ dedicated to report reads. That way other read or write operations would be unaf
 Additionally, we could add configurable timing on ReportComposer that would, along with pagination, allow us to control
 the pace of requests from ReportComposer to Documents. It also makes sense, but is out of scope of this feature, to
 have rate limiting on Documents.
+
+#### Changes to existing system
+
+##### New timestamps
+Documents API POST and PATCH methods need to be modified to add `created` (POST) and `updated` timestamps (POST, PATCH)
+to each document. We do not need to modify existing documents, especially because it could be decent amount of work,
+it is enough for query for fetching documents to have `created == null` criteria. Strictly speaking, for this feature
+we only need `created` field but if we are making this change it seems reasonable to add both fields.
+
+##### New endpoint
+Documents API should expose new endpoint `GET /api/documents?offset=&limit=&updated= -H Authorization:...` which will
+enable ReportComposer to fetch files for generating report. It should return a list of documents that satisfy criteria.
+
+##### User registry
+It is expected that we already have a component for managing users. In order to implement UserRegistry logical
+component, it should be enough to just add a flag like `receivesWeeklyReport` or similar in user model and update
+relevant CRUD operations to account for it. We also need a new way of obtaining users that should receive the report,
+e.g. a new endpoint, if we have user management as a separate service. The endpoint would return a list of:
+```json
+{
+    "userId": "...", // id or an active session that would be used for authorization against Documents, if necessary
+    "email": "report@user.org"
+}
+```
+In future releases, this component can be extended to support users specifying email address when subscribing for
+weekly report. Initially we will use the one already associated with a user.
 
 ## Endnotes
 [1]: Documents component refers to the Documents collection and associated API as a whole.
