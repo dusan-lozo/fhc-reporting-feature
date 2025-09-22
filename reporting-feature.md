@@ -46,37 +46,65 @@ GET /api/documents/{id}/file- Download the document file
 The user is already logged in when accessing the WeeklyReporter page.
 
 ### Permissions
-The current state does not describe an existing permission‑management system, nor whether one exists. For the purposes of this document, we will assume that such a system exists and that the new feature does not require significant changes to it in order to operate properly.
+The current state does not describe an existing permission‑management system, nor whether one exists. For the purposes
+of this document, we will assume that such a system exists and that the new feature does not require significant changes
+ to it in order to operate properly.
 
 ### Tenancy
-Related to the previous point, it is not stated whether the existing application is single‑ or multi‑tenant. We will assume that it is multi‑tenant and that file‑access authorization is already handled within the existing permission system.
+Related to the previous point, it is not stated whether the existing application is single‑ or multi‑tenant. We will
+assume that it is multi‑tenant and that file‑access authorization is already handled within the existing permission
+system.
 
 ### File collection
-We do not know how the files for reporting are selected—whether all of them are processed or only a subset based on some criteria. We will assume that all files created up to the start time of report generation are processed for each report.
+We do not know how the files for reporting are selected—whether all of them are processed or only a subset based on
+some criteria. We will assume that all files created up to the start time of report generation are processed for each
+report.
 
 ### General
-All previous assumptions aim to abstract authorization‑related logic to separate component(s) so that those required for this feature can focus on report generation itself. All necessary authorization logic can be considered already existing, or it can be added independently of this feature.
+All previous assumptions aim to abstract authorization‑related logic to separate component(s) so that those required
+for this feature can focus on report generation itself. All necessary authorization logic can be considered already
+existing, or it can be added independently of this feature.
 
 ## Out of scope
-This solution will not attempt to solve the case of files that are created and deleted in the interval between two report generations; such files will not impact generated reports.
+This solution will not attempt to solve the case of files that are created and deleted in the interval between two
+report generations; such files will not impact generated reports.
 
 ## Solution design
 
 ### Logical layer
-This section identifies logical modules or components that will be responsible for implementing various aspects of the new feature. It is important to note that components identified here are just logical elements of the design and do not imply a technical implementation (e.g., their being separated in the diagram does not require independent deployment).
+This section identifies logical modules or components that will be responsible for implementing various aspects of the
+new feature. It is important to note that components identified here are just logical elements of the design and do not
+ imply a technical implementation (e.g., their being separated in the diagram does not require independent deployment).
 
 ![Logical components](img/logical-components.png "Logical components")
 
 #### Diagram walkthrough
-1. We will expose a page in the UI that allows a user to register to receive weekly reports. Here we can, optionally, offer the possibility for a user to specify an email address to which we will send reports.
-2. The backend for this UI will validate the request with an AuthN/Z module where we can, if and when needed, validate the given email against certain rules, validate who can register for reports, and perform similar checks. The purpose of this step is to give us flexibility in managing permissions related to different setups (single‑ vs multi‑tenant) and different customer requirements, without affecting the core feature behavior.
-3. If the registration request is valid, we will update the user registry so that the rest of the system is aware which users should receive reports.
+1. We will expose a page in the UI that allows a user to register to receive weekly reports. Here we can, optionally,
+offer the possibility for a user to specify an email address to which we will send reports.
+2. The backend for this UI will validate the request with an AuthN/Z module where we can, if and when needed, validate
+ the given email against certain rules, validate who can register for reports, and perform similar checks. The purpose
+of this step is to give us flexibility in managing permissions related to different setups (single‑ vs multi‑tenant)
+and different customer requirements, without affecting the core feature behavior.
+3. If the registration request is valid, we will update the user registry so that the rest of the system is aware which
+ users should receive reports.
 4. There will be a scheduling mechanism that will initiate report generation at a given interval.
-5. The order of this step depends on the single‑ vs multi‑tenant setup. In the assumed multi‑tenant approach, we need to fetch users before generating the report in order to make appropriate file selections based on the users’ organization. The selection process would be part of the Documents<sup>[1](#endnotes)</sup> component, not ReportComposer. If we have a single‑tenant setup, then we can perform this step right before invoking the Emailer (step 9) just to fetch emails.
-6. ReportComposer will fetch both metadata and file contents from Documents in batches. Therefore, Documents will need to provide a new endpoint for paginated listing of all files updated before a given timestamp. If there are any additional criteria for file selection, besides permissions, this endpoint should support them as well. Building on the logic described in step 2, if there is a need to check users’ permissions to access files, Documents should communicate with AuthN/Z to do that.
-7. ReportComposer should asynchronously send data for processing to all three processors. Both the content and image processors should receive all files and be capable of processing only those for which they are responsible. This reasoning will be explained in more detail in a dedicated section.
-8. ReportComposer will gather and persist all processor responses and, once complete, will send this data to PdfCreator to generate the PDF.
-9. With the generated PDF, ReportComposer will call Emailer, passing along the list of emails. Emailer is responsible for making sure we do not appear as spammers on the network.
+5. The order of this step depends on the single‑ vs multi‑tenant setup. In the assumed multi‑tenant approach, we need
+to fetch users before generating the report in order to make appropriate file selections based on the users’
+organization. The selection process would be part of the Documents<sup>[1](#endnotes)</sup> component, not
+ReportComposer. If we have a single‑tenant setup, then we can perform this step right before invoking the Emailer
+(step 9) just to fetch emails.
+1. ReportComposer will fetch both metadata and file contents from Documents in batches. Therefore, Documents will need
+ to provide a new endpoint for paginated listing of all files updated before a given timestamp. If there are any
+additional criteria for file selection, besides permissions, this endpoint should support them as well. Building on the
+ logic described in step 2, if there is a need to check users’ permissions to access files, Documents should
+communicate with AuthN/Z to do that.
+1. ReportComposer should asynchronously send data for processing to all three processors. Both the content and image
+processors should receive all files and be capable of processing only those for which they are responsible. This
+reasoning will be explained in more detail in a dedicated section.
+2. ReportComposer will gather and persist all processor responses and, once complete, will send this data to PdfCreator
+ to generate the PDF.
+3.  With the generated PDF, ReportComposer will call Emailer, passing along the list of emails. Emailer is responsible
+for making sure we do not appear as spammers on the network.
 
 #### Key components
 
@@ -108,9 +136,11 @@ The current system does not hold information about file type; therefore, we have
 We opted for the second approach because:
 - the user might provide the wrong type,
 - automatically determining based on file extension can also misidentify files, and
-- automatically determining based on file content adds latency and a failure point to the critical path. It also affects all files, even if not all of them will be used for reporting.
+- automatically determining based on file content adds latency and a failure point to the critical path. It also
+affects all files, even if not all of them will be used for reporting.
 
-Since report generation is not time‑critical compared to file creation, and handling corrupted or unsupported files should be part of ReportComposer’s logic, it is more suitable to determine the file type during its processing.
+Since report generation is not time‑critical compared to file creation, and handling corrupted or unsupported files
+should be part of ReportComposer’s logic, it is more suitable to determine the file type during its processing.
 
 ## Endnotes
 [1]: Documents component refers to the Documents collection and associated API together.
