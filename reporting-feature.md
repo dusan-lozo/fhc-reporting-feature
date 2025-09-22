@@ -198,5 +198,17 @@ e.g. a new endpoint, if we have user management as a separate service. The endpo
 In future releases, this component can be extended to support users specifying email address when subscribing for
 weekly report. Initially we will use the one already associated with a user.
 
+#### Infrastructure
+As mentioned in [section about logical components](#logical-layer) we do not imply exact implementation details for the
+new sub-system. It heavily depends on existing state of the system and its infrastructure. We propose phased approach
+where reporting initially should be implemented as the current system is. It means that if the current system is a
+monolith we should add reporting as a set of modules (classes, functions) within this system. This is because otherwise
+we need add to infrastructure elements, like observability, which would probably double the amount of work.
+In this initial phase we would perform scaling of processors (as identified in [performance considerations](#report-generation-performance) we only need to scale processors)
+ through multithreading. This way we will have a base system against which we can perform load or stress testing,
+obtain data, and make further technical decisions. If we measure that multithreading is not sufficient for required
+scale, we can move processors into separate processes, e.g. this seems like good case for using AWS Lambda or similar
+service.
+
 ## Endnotes
 [1]: Documents component refers to the Documents collection and associated API as a whole.
