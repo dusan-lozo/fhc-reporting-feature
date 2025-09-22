@@ -67,20 +67,21 @@ existing, or it can be added independently of this feature.
 
 ## Out of scope
 This solution will not attempt to solve the case of files that are created and deleted in the interval between two
-report generations; such files will not impact generated reports.
+report generations; such files will not impact generated reports. If we were to handle this case, we would probably add
+soft delete and some scheduling mechanism for deleting soft-deleted files after some period of time.
 
 ## Solution design
 
 ### Logical layer
 This section identifies logical modules or components that will be responsible for implementing various aspects of the
 new feature. It is important to note that components identified here are just logical elements of the design and do not
- imply a technical implementation (e.g., their being separated in the diagram does not require independent deployment).
+ imply a technical implementation (e.g., being separated in the diagram does not require independent deployment).
 
 ![Logical components](img/logical-components.png "Logical components")
 
 #### Diagram walkthrough
-1. We will expose a page in the UI that allows a user to register to receive weekly reports. Here we can, optionally,
-offer the possibility for a user to specify an email address to which we will send reports.
+1. We will expose a page in the UI that allows a user to subscribe for weekly reports. Here we can, optionally,
+offer the possibility for a user to specify an email address to which we will send the reports.
 2. The backend for this UI will validate the request with an AuthN/Z module where we can, if and when needed, validate
  the given email against certain rules, validate who can register for reports, and perform similar checks. The purpose
 of this step is to give us flexibility in managing permissions related to different setups (single‑ vs multi‑tenant)
@@ -90,17 +91,17 @@ and different customer requirements, without affecting the core feature behavior
 4. There will be a scheduling mechanism that will initiate report generation at a given interval.
 5. The order of this step depends on the single‑ vs multi‑tenant setup. In the assumed multi‑tenant approach, we need
 to fetch users before generating the report in order to make appropriate file selections based on the users’
-organization. The selection process would be part of the Documents<sup>[1](#endnotes)</sup> component, not
+organizations. The selection process would be part of the Documents<sup>[1](#endnotes)</sup> component, not
 ReportComposer. If we have a single‑tenant setup, then we can perform this step right before invoking the Emailer
 (step 9) just to fetch emails.
 1. ReportComposer will fetch both metadata and file contents from Documents in batches. Therefore, Documents will need
- to provide a new endpoint for paginated listing of all files updated before a given timestamp. If there are any
+ to provide a new endpoint for paginated listing of all files created before a given timestamp. If there are any
 additional criteria for file selection, besides permissions, this endpoint should support them as well. Building on the
  logic described in step 2, if there is a need to check users’ permissions to access files, Documents should
 communicate with AuthN/Z to do that.
 1. ReportComposer should asynchronously send data for processing to all three processors. Both the content and image
 processors should receive all files and be capable of processing only those for which they are responsible. This
-reasoning will be explained in more detail in a dedicated section.
+reasoning will be explained in more detail in a dedicated [section](#content-and-image-processing).
 2. ReportComposer will gather and persist all processor responses and, once complete, will send this data to PdfCreator
  to generate the PDF.
 3.  With the generated PDF, ReportComposer will call Emailer, passing along the list of emails. Emailer is responsible
@@ -110,7 +111,7 @@ for making sure we do not appear as spammers on the network.
 
 ##### WeeklyReporter
 This component will provide logic and a GUI for managing report subscriptions. The diagram describes only registration
- process but this component should enable users to unregister or, if required, change email address.
+ process but this component should enable users to unsubscribe or, if required, change email address.
 
 ##### UserRegistry
 This component encompasses report-related user data but we expect that user data component already exists and we can
@@ -127,8 +128,8 @@ Each of the processors should act as a function, meaning it should not have side
 #### Content and image processing
 The current system does not hold information about file type; therefore, we have two options:
 1. Extending Documents to hold this info and:
-   1. letting the user specify the type when creating a file ([`POST /api/documents`](#api)), or
-   2. automatically determining the type during creation,
+   1. let users specify the type when creating a file ([`POST /api/documents`](#api)), or
+   2. automatically determine the type during creation,
       1. based on the file extension, or
       2. based on the file content (similar to the expected approach for the proposed solution).
 2. Determining type during report generation/file processing (as proposed in this solution).
@@ -176,8 +177,8 @@ have rate limiting on Documents.
 ##### New timestamps
 Documents API POST and PATCH methods need to be modified to add `created` (POST) and `updated` timestamps (POST, PATCH)
 to each document. We do not need to modify existing documents, especially because it could be decent amount of work,
-it is enough for query for fetching documents to have `created == null` criteria. Strictly speaking, for this feature
-we only need `created` field but if we are making this change it seems reasonable to add both fields.
+it is enough for query for fetching documents to have additional `or created == null` criteria. Strictly speaking, for
+this feature we only need `created` field but if we are making this change it seems reasonable to add both fields.
 
 ##### New endpoint
 Documents API should expose new endpoint `GET /api/documents?offset=&limit=&updated= -H Authorization:...` which will
@@ -186,7 +187,7 @@ enable ReportComposer to fetch files for generating report. It should return a l
 ##### User registry
 It is expected that we already have a component for managing users. In order to implement UserRegistry logical
 component, it should be enough to just add a flag like `receivesWeeklyReport` or similar in user model and update
-relevant CRUD operations to account for it. We also need a new way of obtaining users that should receive the report,
+relevant CRUD operations to account for it. We also need a way of obtaining users that should receive the report,
 e.g. a new endpoint, if we have user management as a separate service. The endpoint would return a list of:
 ```json
 {
