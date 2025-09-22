@@ -210,5 +210,13 @@ obtain data, and make further technical decisions. If we measure that multithrea
 scale, we can move processors into separate processes, e.g. this seems like good case for using AWS Lambda or similar
 service.
 
+##### Monitoring and observability
+We need to have logging and performance metrics throughout the new sub-system. In terms of logging, it is important to
+capture info of user subscription and any change its status, warn about failed content and image processing, and error
+about failed email sending. Info about subscription should be part of audit logs as well.
+We will rely on existing<sup>[2](#endnotes)</sup> metrics for memory, CPU, latency, and throughput, and add custom ones
+to monitor data fetching and processing performance.
+
 ## Endnotes
 [1]: Documents component refers to the Documents collection and associated API as a whole.
+[2]: Something like Prometheus, assuming existing system already uses it.
