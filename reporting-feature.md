@@ -142,5 +142,34 @@ affects all files, even if not all of them will be used for reporting.
 Since report generation is not time‑critical compared to file creation, and handling corrupted or unsupported files
 should be part of ReportComposer’s logic, it is more suitable to determine the file type during its processing.
 
+### Technical analysis
+
+#### Performance considerations
+There are two points where we should be concerned with performance. The first being generation process itself and the
+second being impact of generation on Documents performance for other activities.
+
+##### Report generation performance
+It is reasonable to expect that generating weekly report should take up to 24 hours. Above that it would affect report
+delivery timeline. Anything below that would not have visible impact on users. There are two places that have the most
+impact on report generation timing, fetching data from Documents and processors work. To address the first potential
+issue, we will fetch data using pagination, where page size will be configurable value so we can tweak it based on real
+ world metrics. Previous experience suggests that we can perform modest processing of over a billion documents within
+24 hours timeframe.
+
+Since we do not know exact nature of processing but we do know it is complex, and therefore takes time, the only option
+for reaching desired performance is through horizontal scaling. To enable seamless scaling we have to keep processors
+free of any side effects, including persistence. Otherwise, we would introduce complexity that can only be justified on
+a huge scale.
+
+##### Indirect impact on Documents performance
+When report generation is in progress the number of queries and time it takes for them to execute in MongoDB could have
+an impact on other operations over database happening at the time, increasing their latency and reducing throughput.
+To address this we can introduce, or extend if already present, a replica set, where one of the replicas would be
+dedicated to report reads. That way other read or write operations would be unaffected.
+
+Additionally, we could add configurable timing on ReportComposer that would, along with pagination, allow us to control
+the pace of requests from ReportComposer to Documents. It also makes sense, but is out of scope of this feature, to
+have rate limiting on Documents.
+
 ## Endnotes
-[1]: Documents component refers to the Documents collection and associated API together.
+[1]: Documents component refers to the Documents collection and associated API as a whole.
