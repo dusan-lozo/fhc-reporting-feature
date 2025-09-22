@@ -204,11 +204,17 @@ new sub-system. It heavily depends on existing state of the system and its infra
 where reporting initially should be implemented as the current system is. It means that if the current system is a
 monolith we should add reporting as a set of modules (classes, functions) within this system. This is because otherwise
 we need add to infrastructure elements, like observability, which would probably double the amount of work.
-In this initial phase we would perform scaling of processors (as identified in [performance considerations](#report-generation-performance) we only need to scale processors)
- through multithreading. This way we will have a base system against which we can perform load or stress testing,
-obtain data, and make further technical decisions. If we measure that multithreading is not sufficient for required
-scale, we can move processors into separate processes, e.g. this seems like good case for using AWS Lambda or similar
-service.
+In this initial phase we would perform scaling of processors (as identified in [performance considerations](#report-generation-performance)
+we only need to scale processors) through multithreading. This way we will have a base system against which we can
+perform load or stress testing, obtain data, and make further technical decisions. If we measure that multithreading is
+not sufficient for required scale, we can move processors into separate processes, e.g. this seems like good case for
+using AWS Lambda or similar service.
+
+Depending on the type of deployment we choose for processors, we will select appropriate queueing mechanism; for
+in-process it should be some type of in-memory data structure and for external services we can use RabbitMQ or AWS SQS.
+
+ReportComposer will need its own database (or a table within some existing) to persist its state, to allow for recovery
+after restart.
 
 ##### Monitoring and observability
 We need to have logging and performance metrics throughout the new sub-system. In terms of logging, it is important to
